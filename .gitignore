@@ -1,6 +1,7 @@
 # Large data files — too big for GitHub
 data/raw/
-data/cleaned/
+data/cleaned/*
+!data/cleaned/cleaned_data_v2.csv
 
 # Python cache files
 __pycache__/
