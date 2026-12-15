@@ -1,6 +1,6 @@
 # 🎯 Job Acceptance Prediction System
 
-An end-to-end machine learning project that predicts whether a candidate will **accept a job offer**, built on HR analytics data. It covers data cleaning, exploratory analysis, feature engineering, a comparison of three models, and a Streamlit app for HR teams.
+An end-to-end machine learning project that predicts whether a candidate will **accept a job offer**, built on HR analytics data. It covers data cleaning, exploratory analysis, feature engineering, a comparison of three models, a MySQL database of the cleaned data, and a Streamlit app for HR teams.
 
 **Result at a glance:** Gradient Boosting reaches **89.7% accuracy, 83.8% F1 and 0.963 AUC** on a held-out 20% test set (one train/test split, no tuning; see Limitations below).
 
@@ -30,7 +30,8 @@ job-acceptance-prediction-system/
 │   ├── phase3_data_cleaning.ipynb
 │   ├── phase4_eda.ipynb
 │   ├── phase5_feature_engineering.ipynb
-│   └── phase6_ml_modeling.ipynb
+│   ├── phase6_ml_modeling.ipynb
+│   └── phase7_sql_database.ipynb   ← cleaned data into MySQL (optional, needs MySQL)
 ├── outputs/                        ← saved model, feature list, charts
 ├── requirements.txt
 ├── .gitignore
@@ -47,6 +48,7 @@ job-acceptance-prediction-system/
 | Data processing | Pandas, NumPy |
 | Visualization | Matplotlib, Seaborn |
 | Machine learning | Scikit-learn, imbalanced-learn (SMOTE) |
+| Database | MySQL 8, SQLAlchemy, PyMySQL |
 | Dashboard | Streamlit |
 | IDE | VS Code + Jupyter Notebook |
 | Version control | Git + GitHub |
@@ -105,7 +107,15 @@ Job-ready candidates (12,437 of 50,000) accepted at **45.5%** versus **25.2%** f
 - Text columns label-encoded; stratified 80/20 split (`random_state=42`); **SMOTE on the training part only**
 - Three models compared on the untouched test set
 
-### Phase 7: Streamlit app
+### Phase 7: MySQL database
+- Stored the cleaned dataset (`cleaned_data_v2.csv`, 50,000 rows) in MySQL: database `job_acceptance_db`, table `candidates`, with 36 columns (the 35 data columns plus a `candidate_id` primary key)
+- The table is designed with **SQLAlchemy**: a suitable data type for every column (`SMALLINT` for whole numbers, `DOUBLE` for decimals, `VARCHAR(n)` for text), no blank values allowed (`NOT NULL`), and indexes on `status` and `company_tier`
+- The rows are inserted with SQLAlchemy (PyMySQL driver). Reading the whole table back and comparing it with the CSV, value by value, gives a match
+- Seven SQL queries answer business questions. The first four are cross-checked against pandas, and Q1 reproduces the dashboard's headline numbers (50,000 candidates, 30.3% placement rate, 66.5 average interview score, 73.9% skills match, 24.9% job-ready)
+- Q7 finds 1,266 strong candidates (composite test score of 80 or more) of whom 411 (32.5%) still did not accept: a group HR could contact first
+- Run on MySQL 8.0.43. The password is typed in when the notebook runs and is never saved in the file
+
+### Phase 8: Streamlit app
 - **Dashboard:** 8 KPI cards and 6 charts
 - **Predict a candidate:** a form for the 25 inputs; the 9 engineered features are rebuilt automatically; warns when a value is outside the range seen in training
 - **Model performance:** model table, train-vs-test check, charts drawn live from the saved model, and a **self-check** that rebuilds features and re-scores the test set to prove the app matches the notebooks
@@ -180,6 +190,7 @@ Features that carry overlapping information (`technical_score`, `composite_test_
 - **Some levels never occur in the data** (Weak academic band, Senior experience, Low skills match, Poor interview category). The app maps such candidates to the nearest known level and says so.
 - **Gender and age are model inputs.** Acceptable for a learning project; a real hiring tool would need a fairness review first.
 - **Engineered features were not tested by ablation** (training without them), so their benefit is not measured.
+- **The database is a copy, not the app's data source.** The Streamlit app reads the CSV, so it runs without a database server; the MySQL table is for SQL reporting.
 
 ---
 
@@ -201,6 +212,9 @@ The sidebar shows **Self-check passed** when the app and the saved model agree. 
 **3. Rebuild everything from the raw data (optional)**
 Place `HR_Job_Placement_Dataset.csv` in `data/raw/`, then run the notebooks top to bottom in this order:
 `data_collection-understanding` → `phase3_data_cleaning` → `phase4_eda` → `phase5_feature_engineering` → `phase6_ml_modeling`
+
+**4. Store the data in MySQL (optional)**
+Install MySQL 8 and make sure it is running, then run `notebook/phase7_sql_database.ipynb` top to bottom. It installs SQLAlchemy, PyMySQL and `cryptography` itself and reads the included `data/cleaned/cleaned_data_v2.csv`. When it connects it asks for your MySQL password in a box (the password is never saved in the notebook); if your MySQL user is not `root`, change `MYSQL_USER` in Cell 2. The app does not need MySQL.
 
 ---
 
