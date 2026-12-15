@@ -4,8 +4,7 @@ An end-to-end machine learning project that predicts whether a candidate will **
 
 **Result at a glance:** Gradient Boosting reaches **89.7% accuracy, 83.8% F1 and 0.963 AUC** on a held-out 20% test set (one train/test split, no tuning; see Limitations below).
 
-<!-- After saving a screenshot of the dashboard as docs/dashboard.png, remove the comment markers around the next line -->
-<!-- ![Dashboard](docs/dashboard.png) -->
+![HR Analytics Job Acceptance Dashboard built with Streamlit](docs/dashboard.png)
 
 ---
 
