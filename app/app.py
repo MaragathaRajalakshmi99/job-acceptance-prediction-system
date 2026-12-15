@@ -38,11 +38,11 @@ OUT_DIR    = os.path.join(BASE_DIR, "outputs")
 # ------------------------------------------------------------------
 BEST_MODEL = "Gradient Boosting"
 METRICS = {
-    "Logistic Regression": {"Accuracy": 84.09, "Precision": 69.96, "Recall": 83.16, "F1": 75.99, "AUC": 0.9237},
-    "Random Forest":       {"Accuracy": 87.05, "Precision": 74.72, "Recall": 86.49, "F1": 80.18, "AUC": 0.9449},
-    "Gradient Boosting":   {"Accuracy": 89.76, "Precision": 80.30, "Recall": 87.68, "F1": 83.82, "AUC": 0.9641},
+    "Logistic Regression": {"Accuracy": 83.91, "Precision": 69.96, "Recall": 82.06, "F1": 75.53, "AUC": 0.9219},
+    "Random Forest":       {"Accuracy": 86.85, "Precision": 74.56, "Recall": 85.82, "F1": 79.80, "AUC": 0.9428},
+    "Gradient Boosting":   {"Accuracy": 89.73, "Precision": 80.26, "Recall": 87.61, "F1": 83.77, "AUC": 0.9630},
 }
-TRAIN_F1, TEST_F1 = 0.8916, 0.8382
+TRAIN_F1, TEST_F1 = 0.8928, 0.8377
 
 # ------------------------------------------------------------------
 # 3. FEATURE ENGINEERING RULES  (these must match Phase 5 exactly)
@@ -737,7 +737,7 @@ def main():
         st.code("\n".join(os.path.relpath(p, BASE_DIR) for p in missing))
         st.info("`cleaned_data_v2.csv` is made by the Phase 5 notebook, and `best_model.pkl` and "
                 "`feature_names.pkl` by the Phase 6 notebook. Run those notebooks top to bottom first "
-                "(the data folder is not stored in GitHub).")
+                "(they need the raw dataset in `data/raw/`, which is not stored in GitHub).")
         return
     try:
         A = load_assets(os.path.getmtime(MODEL_PATH), os.path.getmtime(DATA_PATH),
