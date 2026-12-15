@@ -1,6 +1,6 @@
 # 🎯 Job Acceptance Prediction System
 
-An end-to-end machine learning project that predicts whether a candidate will **accept a job offer**, built on HR analytics data. It covers data cleaning, exploratory analysis, feature engineering, a comparison of three models, a MySQL database of the cleaned data, and a Streamlit app for HR teams.
+An end-to-end machine learning project that predicts whether a candidate will **accept a job offer**, built on HR analytics data. It covers data cleaning with quality checks, exploratory analysis, feature engineering with statistical tests, a comparison of three models, a MySQL database of the cleaned data, and a Streamlit app for HR teams.
 
 **Result at a glance:** Gradient Boosting reaches **89.7% accuracy, 83.8% F1 and 0.963 AUC** on a held-out 20% test set (one train/test split, no tuning; see Limitations below).
 
@@ -78,6 +78,9 @@ job-acceptance-prediction-system/
 - Ran a **second duplicate check after the clean-up**: it removed 124 more rows that had only become identical once the text was standardised and the gaps filled (50,000 rows left)
 - Saved a readable `cleaned_data.csv` and an encoded, scaled `processed_data.csv` (used for the correlation heatmap)
 - Encoded the two-label columns with **explicit maps and `assert` checks**, so a label mismatch can never silently produce blanks (see Data-quality fixes below)
+- Checked **logical consistency** on the final 50,000 rows: no percentage or score outside 0-100, no negative count or salary, no age outside 18-65, no employment gap longer than the working life, no label outside the dataset description. Four unusual combinations are reported and kept, because the data cannot show which are mistakes and the task needs all 50,000 records: experience above age minus 18 (474 rows), 0 years of experience with a previous salary (14,952), 0 years with "Relevant" experience (10,137, partly because the 16.4% missing values in that column were filled with "Relevant") and expected pay below previous pay (10,570)
+- Checked **outliers** with the IQR rule (more than 1.5 × IQR beyond the quartiles): 10 of the 14 number columns have some, most of all `certifications_count` (2,699 rows, 5.4%) and `notice_period_days` (2,476 rows, 4.95%). They are real values inside the valid ranges (up to 8 certifications, a 90-day notice period), so they are kept and not capped. Chart 21 shows the shape of every number column; the two tall bars in SSC and HSC are the missing marks filled with the median (69.98 and 72.02)
+- The dataset description calls technical score the primary screening criterion (candidates below a threshold are not eligible), and the data agrees: the lowest technical score among placed candidates is exactly 60.0, and none of the 12,571 candidates (25.1%) below it was placed
 
 ### Phase 4: Exploratory data analysis
 - 20 charts covering academic, assessment, experience, company and personal factors
@@ -102,6 +105,11 @@ Nine new features:
 | `placement_probability_score` | Hand-weighted 0-1 score (technical 35%, certifications 25%, skills match 20%, composite test 15%, internship 5%) |
 
 Job-ready candidates (12,437 of 50,000) accepted at **45.5%** versus **25.2%** for the rest.
+
+Two analyst charts and the significance tests were added on top of the features:
+- **Chart 22, skills match vs interview performance:** almost no link (r = 0.005); the average skills match is 73.8%, 74.0% and 74.2% for Average, Good and Excellent interview performance
+- **Chart 23, interview score vs placement:** the placement rate climbs from 0.0% (interview score below 50) to 2.2% (50-59), 27.3% (60-69), 49.7% (70-79) and 67.5% (80 and above)
+- **Significance tests, Placed vs Not Placed:** a **chi-square test** for the 12 category columns and a **Welch t-test** for the 16 number columns (the Welch version does not assume that both groups have the same spread). Each comes with an effect size (Cramér's V, Cohen's d), because with 50,000 rows almost every p-value is tiny and the effect size shows whether a difference matters. No real difference (p ≥ 0.05) for gender (p = 0.60), company tier (p = 0.445), age, SSC %, HSC %, degree % and certifications count. The largest effects are technical score (d = 0.96), composite test score (d = 0.94) and years of experience (d = 0.76); skills match, salary-hike expectation, expected and previous pay, communication score, job-ready, job-role match, internship, layoff history and relevant experience have small effects; the rest are tiny
 
 ### Phase 6: Machine learning
 - Text columns label-encoded; stratified 80/20 split (`random_state=42`); **SMOTE on the training part only**
@@ -176,6 +184,7 @@ Features that carry overlapping information (`technical_score`, `composite_test_
 3. **"Job-ready" candidates accept far more often** (45.5% versus 25.2%): relevant experience, a matching role and an internship together.
 4. **Competition lowers acceptance** (23.8% when competition is high, about 31.9% otherwise), while company tier makes no real difference.
 5. **Salary expectations are a risk signal.** The gap between expected and previous pay is the model's 5th most important feature.
+6. **The interview (composite test) score separates candidates clearly.** The placement rate rises from 2.2% at 50-59 to 27.3%, 49.7% and 67.5% in the next bands. Separately, nobody with a technical score below 60 was placed (12,571 candidates, 25.1%).
 
 **How HR can use it:** rank candidates by the model's *Placed score* and give early attention (a faster process, a closer follow-up) to strong candidates who score low. It supports a recruiter's judgement; it does not replace it.
 
@@ -188,7 +197,8 @@ Features that carry overlapping information (`technical_score`, `composite_test_
 - **The dataset looks simulated** (features are almost independent of each other), so results on real hiring data may differ.
 - **`placement_probability_score` uses hand-picked weights.** Certifications get 25% of it although certifications show almost no relationship with acceptance here. The model can down-weight it, but it is a design weakness. Its importance is also shared with the features it is built from.
 - **Some levels never occur in the data** (Weak academic band, Senior experience, Low skills match, Poor interview category). The app maps such candidates to the nearest known level and says so.
-- **Gender and age are model inputs.** Acceptable for a learning project; a real hiring tool would need a fairness review first.
+- **Gender and age are model inputs.** Acceptable for a learning project; a real hiring tool would need a fairness review first. In this data the placement rate is almost the same for women and men (30.2% and 30.4%, chi-square p = 0.60) and the model barely uses either input (gender ranks 28th and age 32nd of 34 features).
+- **Missing values were filled with the median or mode.** Simple and easy to explain, but for `job_role_match` and `relevant_experience` the rows that had a missing value placed less often (23.9% and 25.5%) than the rows with a recorded value (31.1% and 31.2%), so "missing" itself carried a small signal that the fill hides. Adding a "was missing" flag column would be a next step.
 - **Engineered features were not tested by ablation** (training without them), so their benefit is not measured.
 - **The database is a copy, not the app's data source.** The Streamlit app reads the CSV, so it runs without a database server; the MySQL table is for SQL reporting.
 
